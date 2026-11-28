@@ -3,7 +3,6 @@ from research_langchain import research_company_langchain
 from sentence_transformers import SentenceTransformer
 
 from main import (
-  ROOT,
   WEBSITE,
   get_api_key,
   build_brochure_input,

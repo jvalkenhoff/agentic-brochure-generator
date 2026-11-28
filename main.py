@@ -10,6 +10,7 @@ from playwright.sync_api import (
 )
 
 from config import (
+  MAX_REVISIONS,
   MODEL,
   WEBSITE,
   get_api_key,

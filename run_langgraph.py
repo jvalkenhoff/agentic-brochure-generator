@@ -13,11 +13,8 @@ from langgraph.graph import END, START, StateGraph
 from openai import OpenAI
 
 from main import (
-  ROOT,
-  WEBSITE,
   MAX_REVISIONS,
   BrochureReview,
-  SocialPost,
   build_brochure_input,
   create_brochure,
   create_linkedin_post,
