@@ -5,9 +5,9 @@ import torch
 from sentence_transformers import SentenceTransformer
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from main import ROOT
+from paths import LEGACY_OUTPUTS
 
-SOURCE_FILE = ROOT / "research_sources.md"
+SOURCE_FILE = LEGACY_OUTPUTS.research_sources
 
 # local embedding model
 EMBEDDING_MODEL = (
@@ -105,9 +105,9 @@ def main() -> None:
   print("Semantic search ready!")
   
   queries = [
-    "What services does Enginia provide?",
-    "What is the company culture like?",
-    "How does Enginia support manufacturing companies?"
+      "What services does the company provide?",
+      "What is the company culture like?",
+      "Which industries does the company serve?",
   ]
   
   for query in queries:

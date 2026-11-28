@@ -1,8 +1,4 @@
-import os
-
-from pathlib import Path
 from typing import Literal
-from dotenv import load_dotenv
 from urllib.parse import urlparse
 
 from openai import OpenAI, OpenAIError
@@ -13,20 +9,16 @@ from playwright.sync_api import (
   Error as PlaywrightError,
 )
 
-# sets root
-ROOT = Path(__file__).resolve().parent
-MODEL = "gpt-4.1-mini"
+from config import (
+  MAX_REVISIONS,
+  MODEL,
+  WEBSITE,
+  get_api_key,
+  get_website,
+)
 
-# website you want to fetch
-WEBSITE = {
-  "Name": "",
-  "URL": ""
-}
-
-OUTPUT_PATH = ROOT / "brochure.md"
-
-# sets the max revisions for review score
-MAX_REVISIONS = 2
+from paths import LEGACY_OUTPUTS
+OUTPUT_PATH = LEGACY_OUTPUTS.brochure
 
 # System prompt for the link selection
 SP_LINK_SELECT = """
@@ -186,19 +178,6 @@ class SocialPost(BaseModel):
 class BrochureAnalysis(BaseModel):
   review: BrochureReview
   social_post: SocialPost
-
-def get_api_key() -> str:
-  load_dotenv(override=True)
-  
-  api_key = os.getenv("OPENAI_API_KEY")
-
-  if not api_key:
-    raise RuntimeError("An OpenAI API key is required")
-  
-  if api_key != api_key.strip():
-    raise RuntimeError("API key contains extra whitespace")
-
-  return api_key
 
 def is_same_site(url: str, base_hostname: str) -> bool:
   parsed = urlparse(url)
@@ -466,6 +445,8 @@ def run_editorial_workflow(client: OpenAI, source: str, initial_brochure: str) -
 
 def main() -> None:
   try:
+    get_website()
+    LEGACY_OUTPUTS.ensure()
     client = OpenAI(api_key=get_api_key())
     
     print("Discovering website links...")
@@ -489,8 +470,8 @@ def main() -> None:
     OUTPUT_PATH.write_text(brochure + "\n", encoding="utf-8")
     print(f"Brochure saved to: {OUTPUT_PATH}")
     
-    review_path = ROOT / "review.json"
-    review_path.write_text(review.model_dump_json(indent=2), encoding='utf-8')
+    review_path = LEGACY_OUTPUTS.review
+    LEGACY_OUTPUTS.review.write_text(review.model_dump_json(indent=2), encoding='utf-8')
     print(f"review saved to: {review_path}")
     
     
@@ -507,10 +488,9 @@ def main() -> None:
         f"{hashtags}\n"
       )
       
-      linkedin_path = ROOT / "linkedin.md"
-      linkedin_path.write_text(linkedin, encoding='utf-8')
+      LEGACY_OUTPUTS.linkedin.write_text(linkedin, encoding='utf-8')
       
-      print(f"Social media post saved to {linkedin_path}")
+      print(f"Social media post saved to {LEGACY_OUTPUTS.linkedin}")
     
   except (RuntimeError, ValueError, OSError, OpenAIError, PlaywrightError) as e:
     raise SystemExit(f"Brochure generation failed: {e}") from e

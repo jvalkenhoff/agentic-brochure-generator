@@ -7,13 +7,14 @@ from playwright.sync_api import sync_playwright, Page
 
 from main import (
   MODEL,
-  ROOT,
   WEBSITE,
   get_api_key,
   fetch_page_content,
   load_page,
   is_same_site,
 )
+
+from paths import LEGACY_OUTPUTS
 
 MAX_TOOL_CALLS = 8
 
@@ -203,15 +204,13 @@ def research_company(client: OpenAI, name: str, website_url: str) -> tuple[str, 
       browser.close()
 
 def main() -> None:
+  LEGACY_OUTPUTS.ensure()
   client = OpenAI(api_key=get_api_key())
   print("Starting research agent...")
   
-  research_output = ROOT / "research.md"
-  research_sources = ROOT / "research_sources.md"
-  
   notes, pages = research_company(client, WEBSITE["Name"], WEBSITE["URL"])
-  research_output.write_text(notes + "\n", encoding='utf-8')
-  research_sources.write_text("\n\n--\n\n".join(pages.values()) + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.research.write_text(notes + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.research_sources.write_text("\n\n--\n\n".join(pages.values()) + "\n", encoding='utf-8')
   
   print(f"Research finished. Read {len(pages)} pages")
   print("Saved research.md and research_sources.md")

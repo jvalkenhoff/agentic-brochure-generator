@@ -11,7 +11,6 @@ from sentence_transformers import SentenceTransformer
 
 from main import(
   MODEL,
-  ROOT,
   WEBSITE,
   get_api_key,
   crawl_homepage,
@@ -26,6 +25,7 @@ from rag_search import (
   semantic_search,
 )
 
+from paths import LEGACY_OUTPUTS
 from research_agent import SP_RESEARCH, MAX_TOOL_CALLS
 
 # ask chatgpt to generate this
@@ -217,12 +217,9 @@ def main() -> None:
   # this part of the code is almost the same
   print("Starting Research Agent (LangChain)...")
   
-  research_output = ROOT / "research.md"
-  research_sources = ROOT / "research_sources.md"
-  
   notes, pages = research_company_langchain(WEBSITE["Name"], WEBSITE["URL"])
-  research_output.write_text(notes + "\n", encoding='utf-8')
-  research_sources.write_text("\n\n--\n\n".join(pages.values()) + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.research.write_text(notes + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.research_sources.write_text("\n\n--\n\n".join(pages.values()) + "\n", encoding='utf-8')
   
   print(f"Research finished. Read {len(pages)} pages")
   print("Saved research.md and research_sources.md")
