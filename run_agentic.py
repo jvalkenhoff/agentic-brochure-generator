@@ -18,6 +18,8 @@ from rag_search import (
   semantic_search, 
 )
 
+from paths import LEGACY_OUTPUTS
+
 ## just ask chatgpt to generate rag queries
 RAG_QUERIES = [
   "What is the company's background and expertise?",
@@ -77,6 +79,7 @@ def retrieve_brochure_context(pages: dict[str, str]) -> str:
   return "\n\n---\n\n".join(selected)
 
 def main() -> None:
+  LEGACY_OUTPUTS.ensure()
   client = OpenAI(api_key=get_api_key())
   
   print("Starting research agent...")
@@ -85,15 +88,8 @@ def main() -> None:
   
   source_content = "\n\n--\n\n".join(pages.values())
   
-  research_output = ROOT / "research.md"
-  research_sources = ROOT / "research_sources.md"
-  brochure_path = ROOT / "brochure_agentic.md"
-  review_path = ROOT / "review_agentic.json"
-  linkedin_path = ROOT / "linkedin_agentic.md"
-  rag_path = ROOT / "rag_context.md"
-  
-  research_output.write_text(notes + "\n", encoding='utf-8')
-  research_sources.write_text(source_content + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.research.write_text(notes + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.research_sources.write_text(source_content + "\n", encoding='utf-8')
   
   print(f"Research completed. Read {len(pages)} pages.")
   print("Generating initial brochure...")
@@ -102,7 +98,7 @@ def main() -> None:
   rag_context = retrieve_brochure_context(pages)
   
   # save the retrieved context
-  rag_path.write_text(rag_context + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.rag_context.write_text(rag_context + "\n", encoding='utf-8')
   
   print(
     f"Original content: {len(source_content)} characters\n"
@@ -114,8 +110,8 @@ def main() -> None:
   
   print("Starting editorial workflow...")
   brochure, review, social_post = run_editorial_workflow(client, rag_context, initial_brocure)
-  brochure_path.write_text(brochure + "\n", encoding='utf-8')
-  review_path.write_text(review.model_dump_json(indent=2), encoding="utf-8")
+  LEGACY_OUTPUTS.brochure_agentic.write_text(brochure + "\n", encoding='utf-8')
+  LEGACY_OUTPUTS.review_agentic.write_text(review.model_dump_json(indent=2), encoding="utf-8")
   
   if social_post is not None:
     hashtags = " ".join(f"#{tag.strip().lstrip('#').replace(' ', '')}" for tag in social_post.hashtags if tag.strip().lstrip("#"))
@@ -124,7 +120,7 @@ def main() -> None:
       f"{social_post.content}\n\n"
       f"{hashtags}\n"
     )
-    linkedin_path.write_text(linkedin, encoding='utf-8')
+    LEGACY_OUTPUTS.linkedin_agentic.write_text(linkedin, encoding='utf-8')
   
   print("Agentic workflow completed!")
   

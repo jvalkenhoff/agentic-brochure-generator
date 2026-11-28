@@ -26,11 +26,17 @@ from main import (
   revise_brochure
 )
 
+from paths import (
+  DB_PATH,
+  RUNS_DIR,
+  OutputPaths,
+  run_paths,
+)
+
+from config import get_website
+
 from research_langchain import research_company_langchain
 from run_agentic import retrieve_brochure_context
-
-RUNS_DIR = ROOT / "runs"
-DB_PATH = RUNS_DIR / "checkpoints.sqlite3"
 
 class BrochureState(TypedDict, total=False):
   name: str
@@ -41,9 +47,9 @@ class BrochureState(TypedDict, total=False):
   rag_context: str
   
   brochure: str
-  review: BrochureReview
+  review: dict
   revision_count: int
-  social_post: SocialPost
+  social_post: dict
   
 def build_workflow(client: OpenAI | None, checkpointer):
   # each node receives the current shared state and returns ONLY its updates
@@ -115,34 +121,36 @@ def build_workflow(client: OpenAI | None, checkpointer):
   
   return graph.compile(checkpointer=checkpointer)
 
-def save_outputs(folder: Path, state: dict) -> None:
+def save_outputs(files: OutputPaths, state: dict) -> None:
   if "notes" in state:
-    (folder / "research.md").write_text(state["notes"] + "\n", encoding='utf-8')
-  
+    files.research.write_text(state["notes"] + "\n", encoding="utf-8")
+    
   if "pages" in state:
-    (folder / "research_sources.md").write_text("\n\n--\n\n".join(state["pages"].values()) + "\n", encoding='utf-8')
-
+    files.research.write_text("\n\n--\n\n".join(state["pages"].values()) + "\n", encoding="utf-8")
+    
   if "rag_context" in state:
-    (folder / "rag_context.md").write_text(state["rag_context"] + "\n", encoding='utf-8')
+    files.rag_context.write_text(state["rag_context"] + "\n", encoding="utf-8")
     
   if "brochure" in state:
-    (folder / "brochure_agentic.md").write_text(state["brochure"] + "\n", encoding='utf-8')
+    files.brochure_agentic.write_text(state["brochure"] + "\n", encoding="utf-8")
     
   if "review" in state:
-    (folder / "review_langgraph.json").write_text(json.dumps(state["review"], indent=2) + "\n", encoding="utf-8")
+    files.review_langgraph.write_text(json.dumps(state["review"], indent=2) + "\n", encoding="utf-8")
     
   if "social_post" in state:
     post = state["social_post"]
     
-    hashtags = " ".join(f"#{tag.strip().lstrip('#').replace(' ', '')}" for tag in post["hashtags"] if tag.strip().lstrip("#"))
+    hashtags = " ".join(
+      f"#{tag.strip().lstrip('#')}" for tag in post["hashtags"] if tag.strip().lstrip("#")
+    )
+    
     linkedin = (
       f"# {post['title']}\n\n"
       f"{post['content']}\n\n"
       f"{hashtags}\n"
     )
     
-    (folder / "linkedin_agentic.md").write_text(linkedin, encoding='utf-8')
-    
+    files.linked_agentic.write_text(linkedin, encoding="utf-8")
     
 def main() -> None:
   parser = argparse.ArgumentParser(description="Persistent LangGraph brochure workflow")
@@ -161,10 +169,10 @@ def main() -> None:
     parser.error("Invalid run ID")
     
   run_id = (uuid4().hex if args.command == "start" else args.run_id)
-  
+  website = get_website() if args.command == "start" else None
   RUNS_DIR.mkdir(parents=True, exist_ok=True)
   
-  folder = RUNS_DIR / run_id
+  files = run_paths(run_id)
   
   config = {
     "configurable": {
@@ -182,14 +190,14 @@ def main() -> None:
     workflow = build_workflow(client, checkpointer)
     
     if args.command == "start":
-      folder.mkdir(parents=True, exist_ok=True)
+      files.ensure()
       
       print("Run ID:", run_id)
       
       # stop before the writer, after research and rag
       workflow.invoke({
-        "name": WEBSITE["Name"],
-        "website_url": WEBSITE["URL"],
+        "name": website["Name"],
+        "website_url": website["URL"],
         "revision_count": 0,
       }, config=config, interrupt_before=['write'])
     
@@ -212,8 +220,9 @@ def main() -> None:
     snapshot = workflow.get_state(config)
     state = dict(snapshot.values or {})
     
-    folder.mkdir(parents=True, exist_ok=True)
-    save_outputs(folder, state)
+    if args.command != "status":
+      files.ensure()
+      save_outputs(files, state)
     
     if snapshot.next:
       status = ("paused_before_writer" if tuple(snapshot.next) == ("write",) else "pending")
@@ -223,7 +232,7 @@ def main() -> None:
     print("Run ID:", run_id)
     print("Status:", status)
     print("Next:", list(snapshot.next))
-    print("Files:", folder)
+    print("Files:", files.directory)
   
 if __name__ == "__main__":
   main()
