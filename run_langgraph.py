@@ -31,6 +31,12 @@ from paths import (
   run_paths,
 )
 
+from observability import (
+  observe_node,
+  record_event,
+  write_summary,
+)
+
 from config import get_website
 
 from research_langchain import research_company_langchain
@@ -52,7 +58,7 @@ class BrochureState(TypedDict, total=False):
   human_decision: str
   human_feedback: str
   
-def build_workflow(client: OpenAI | None, checkpointer):
+def build_workflow(client: OpenAI | None, checkpointer, run_id: str):
   # each node receives the current shared state and returns ONLY its updates
   def research(state: BrochureState) -> dict:
     print("[research] Gathering website information...")
@@ -120,7 +126,7 @@ def build_workflow(client: OpenAI | None, checkpointer):
       feedback.suggestions.append(f"Human reviewer: {human_feedback}")
     
     revised = revise_brochure(client, state['rag_context'], state['brochure'], feedback)
-    return {"brochure": revised, "revision_count": number, "human_feedback": "", "human_decisions": ""}
+    return {"brochure": revised, "revision_count": number, "human_feedback": "", "human_decision": ""}
   
   def social(state: BrochureState) -> dict:
     print("[social] Generating LinkedIn post...")
@@ -142,16 +148,22 @@ def build_workflow(client: OpenAI | None, checkpointer):
   def route_human(state: BrochureState,) -> Literal["approve", "revise", "reject"]:
     return state["human_decision"]
   
+  def traced(name, function):
+    def wrapper(state):
+      with observe_node(run_id, name):
+        return function(state)
+    
+    return wrapper
+  
   graph = StateGraph(BrochureState)
   
-  graph.add_node("research", research)
-  graph.add_node("retrieve", retrieve)
-  graph.add_node("write", write)
-  
-  graph.add_node("review", review)
-  graph.add_node("revise", revise)
-  graph.add_node("social", social)
+  graph.add_node("research", traced("research", research))
+  graph.add_node("retrieve", traced("retrieve", retrieve))
+  graph.add_node("write", traced("write", write))
+  graph.add_node("review", traced("review", review))
+  graph.add_node("revise", traced("revise", revise))
   graph.add_node("human_review", human_review)
+  graph.add_node("social", traced("social", social))
   
   graph.add_edge(START, "research")
   graph.add_edge("research", "retrieve")
@@ -187,7 +199,7 @@ def save_outputs(files: OutputPaths, state: dict) -> None:
     files.research.write_text(state["notes"] + "\n", encoding="utf-8")
     
   if "pages" in state:
-    files.research.write_text("\n\n--\n\n".join(state["pages"].values()) + "\n", encoding="utf-8")
+    files.research_sources.write_text("\n\n--\n\n".join(state["pages"].values()) + "\n", encoding="utf-8")
     
   if "rag_context" in state:
     files.rag_context.write_text(state["rag_context"] + "\n", encoding="utf-8")
@@ -211,7 +223,7 @@ def save_outputs(files: OutputPaths, state: dict) -> None:
       f"{hashtags}\n"
     )
     
-    files.linked_agentic.write_text(linkedin, encoding="utf-8")
+    files.linkedin_agentic.write_text(linkedin, encoding="utf-8")
     
 def main() -> None:
   parser = argparse.ArgumentParser(description="Persistent LangGraph brochure workflow")
@@ -259,9 +271,10 @@ def main() -> None:
     # status inspection doesn't need an openai key
     client = (None if args.command == "status" else OpenAI(api_key=get_api_key()))
     
-    workflow = build_workflow(client, checkpointer)
+    workflow = build_workflow(client, checkpointer, run_id)
     
     if args.command == "start":
+      record_event(run_id, "workflow_started")
       files.ensure()
       
       print("Run ID:", run_id)
@@ -286,6 +299,8 @@ def main() -> None:
         if tuple(before.next) != ("human_review",):
           parser.error("This run is not waiting for human review. " f"Next node: {before.next}")
           
+        record_event(run_id, "human_decision", action=args.decision,)
+        
         workflow.invoke(
           Command(resume={
             "action": args.decision,
@@ -310,7 +325,14 @@ def main() -> None:
       status = "completed"
     else:
       status = "finished"
-    
+      
+    # Record the workflow status and update the metrics report
+    if args.command != "status":
+        record_event(run_id, "workflow_state", status=status)
+        summary = write_summary(run_id, state, status)
+
+        print("Estimated model cost (USD):", summary["estimated_cost_usd"],)
+      
     print("Run ID:", run_id)
     print("Status:", status)
     if "review" in state:
