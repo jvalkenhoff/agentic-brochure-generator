@@ -1,5 +1,6 @@
 from typing import Literal
 from urllib.parse import urlparse
+from time import perf_counter
 
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, Field
@@ -16,6 +17,8 @@ from config import (
   get_api_key,
   get_website,
 )
+
+from observability import record_openai_response
 
 from paths import LEGACY_OUTPUTS
 OUTPUT_PATH = LEGACY_OUTPUTS.brochure
@@ -343,12 +346,16 @@ Website content:
 """.strip()
   
 def create_brochure(client: OpenAI, text: str) -> str:
+  started = perf_counter()
+  
   response = client.responses.create(
     model=MODEL,
     instructions=SP_BROCHURE,
     input=text,
     store=False,
   )
+  
+  record_openai_response(response, perf_counter() - started)
   
   brochure = response.output_text.strip()
   
@@ -358,6 +365,8 @@ def create_brochure(client: OpenAI, text: str) -> str:
   return brochure
 
 def review_brochure(client: OpenAI, source: str, brochure: str) -> BrochureReview:
+  started = perf_counter()
+  
   response = client.responses.parse(
     model=MODEL,
     instructions=SP_REVIEW,
@@ -372,12 +381,16 @@ def review_brochure(client: OpenAI, source: str, brochure: str) -> BrochureRevie
     store=False,
   )
   
+  record_openai_response(response, perf_counter() - started)
+  
   if response.output_parsed is None:
     raise RuntimeError("No brochure review returned")
   
   return response.output_parsed
 
 def revise_brochure(client: OpenAI, source: str, brochure: str, review: BrochureReview) -> str:
+  started = perf_counter()
+  
   response = client.responses.create(
     model=MODEL,
     instructions=SP_REVISE,
@@ -394,6 +407,8 @@ def revise_brochure(client: OpenAI, source: str, brochure: str, review: Brochure
     store=False,
   )
   
+  record_openai_response(response, perf_counter() - started)
+  
   revised = response.output_text.strip()
   
   if not revised:
@@ -402,6 +417,8 @@ def revise_brochure(client: OpenAI, source: str, brochure: str, review: Brochure
   return revised
 
 def create_linkedin_post(client: OpenAI, brochure: str) -> SocialPost:
+  started = perf_counter()
+  
   response = client.responses.parse(
     model=MODEL,
     instructions=SP_SOCIAL,
@@ -409,6 +426,8 @@ def create_linkedin_post(client: OpenAI, brochure: str) -> SocialPost:
     text_format=SocialPost,
     store=False,
   )
+  
+  record_openai_response(response, perf_counter() - started)
   
   if response.output_parsed is None:
     raise RuntimeError("No LinkedIn post returned")

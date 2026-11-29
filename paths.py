@@ -28,7 +28,11 @@ class OutputPaths:
     
     # social media
     self.linkedin = directory / "linkedin.md"
-    self.linked_agentic = directory / "linkedin_agentic.md"
+    self.linkedin_agentic = directory / "linkedin_agentic.md"
+    
+    # observability
+    self.events = directory / "events.jsonl"
+    self.summary = directory / "summary.json"
     
   def ensure(self) -> None:
     self.directory.mkdir(parents=True, exist_ok=True)

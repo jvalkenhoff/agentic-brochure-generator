@@ -25,6 +25,8 @@ from rag_search import (
   semantic_search,
 )
 
+from observability import record_langchain_messages
+
 from paths import LEGACY_OUTPUTS
 from research_agent import SP_RESEARCH, MAX_TOOL_CALLS
 
@@ -201,6 +203,8 @@ def research_company_langchain(name: str, website_url: str) -> tuple[str, dict[s
       }
     ]
   }, config={"recursion_limit": 24})
+  
+  record_langchain_messages(result["messages"], default_model=MODEL)
   
   # returns the last notes or message
   notes = result["messages"][-1].content
