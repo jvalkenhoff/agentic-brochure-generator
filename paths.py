@@ -27,8 +27,8 @@ class OutputPaths:
     self.review_langgraph = directory / "review_langgraph.json"
     
     # social media
-    self.linkedin = directory / "linked.md"
-    self.linked_agentic = directory / "linked_agentic.md"
+    self.linkedin = directory / "linkedin.md"
+    self.linked_agentic = directory / "linkedin_agentic.md"
     
   def ensure(self) -> None:
     self.directory.mkdir(parents=True, exist_ok=True)
