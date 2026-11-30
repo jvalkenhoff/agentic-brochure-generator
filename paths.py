@@ -34,6 +34,9 @@ class OutputPaths:
     self.events = directory / "events.jsonl"
     self.summary = directory / "summary.json"
     
+    # eval
+    self.evaluation = directory / "evaluation.json"
+    
   def ensure(self) -> None:
     self.directory.mkdir(parents=True, exist_ok=True)
     
