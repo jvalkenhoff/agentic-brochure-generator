@@ -5,9 +5,12 @@ from sentence_transformers import SentenceTransformer
 from main import (
   WEBSITE,
   get_api_key,
+  run_editorial_workflow
+)
+
+from agents.writer import (
   build_brochure_input,
   create_brochure,
-  run_editorial_workflow
 )
 
 from rag_search import (

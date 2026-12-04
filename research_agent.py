@@ -9,6 +9,9 @@ from main import (
   MODEL,
   WEBSITE,
   get_api_key,
+)
+
+from scraper import (
   fetch_page_content,
   load_page,
   is_same_site,

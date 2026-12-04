@@ -13,6 +13,9 @@ from main import(
   MODEL,
   WEBSITE,
   get_api_key,
+)
+
+from scraper import (
   crawl_homepage,
   fetch_page_content,
   is_same_site,

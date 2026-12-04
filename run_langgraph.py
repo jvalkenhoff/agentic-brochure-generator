@@ -13,15 +13,18 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from openai import OpenAI
 
+from schemas import BrochureReview
 from main import (
   MAX_REVISIONS,
-  BrochureReview,
-  build_brochure_input,
-  create_brochure,
   create_linkedin_post,
   get_api_key,
   review_brochure,
-  revise_brochure
+)
+
+from agents.writer import (
+  build_brochure_input,
+  create_brochure,
+  revise_brochure,
 )
 
 from paths import (
