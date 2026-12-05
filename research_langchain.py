@@ -9,8 +9,6 @@ from langchain_openai import ChatOpenAI
 from playwright.sync_api import sync_playwright
 from sentence_transformers import SentenceTransformer
 
-from config import MODEL, WEBSITE, get_api_key
-
 from scraper import (
   crawl_homepage,
   fetch_page_content,
@@ -26,8 +24,10 @@ from rag_search import (
 
 from observability import record_langchain_messages
 
-from paths import LEGACY_OUTPUTS
-from research_agent import SP_RESEARCH, MAX_TOOL_CALLS
+from config import MODEL, get_api_key
+from prompts import SP_RESEARCH
+
+MAX_TOOL_CALLS = 8
 
 # ask chatgpt to generate this
 SP_AGENTIC_RESEARCH = SP_RESEARCH + """
@@ -215,17 +215,3 @@ def research_company_langchain(name: str, website_url: str) -> tuple[str, dict[s
     raise RuntimeError("Research agent did not read pages")
   
   return notes.strip(), read_pages
-
-def main() -> None:
-  # this part of the code is almost the same
-  print("Starting Research Agent (LangChain)...")
-  
-  notes, pages = research_company_langchain(WEBSITE["Name"], WEBSITE["URL"])
-  LEGACY_OUTPUTS.research.write_text(notes + "\n", encoding='utf-8')
-  LEGACY_OUTPUTS.research_sources.write_text("\n\n--\n\n".join(pages.values()) + "\n", encoding='utf-8')
-  
-  print(f"Research finished. Read {len(pages)} pages")
-  print("Saved research.md and research_sources.md")
-  
-if __name__ == "__main__":
-  main()

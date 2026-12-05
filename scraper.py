@@ -5,8 +5,6 @@ from playwright.sync_api import (
   Error as PlaywrightError,
 )
 
-from schemas import Link
-
 def is_same_site(url: str, base_hostname: str) -> bool:
   parsed = urlparse(url)
   return parsed.hostname == base_hostname and parsed.scheme in ("http", "https")
@@ -82,35 +80,3 @@ def fetch_page_content(page: Page, url: str) -> str:
     return ""
 
   return f"{page.url}\n\n{text}"
-
-def fetch_relevant_pages(homepage_url: str, links: list[Link]) -> str:
-  sections: list[str] = []
-  
-  with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
-
-    try:
-      page = browser.new_context(locale='en-US').new_page()
-      
-      ## Fetch homepage
-      homepage = fetch_page_content(page, homepage_url)
-      
-      if homepage:
-        sections.append(f"## Homepage\n\n{homepage}")
-
-      for link in links:
-        content = fetch_page_content(page, link.url)
-        
-        if not content:
-          continue
-        
-        heading = link.type.replace("_", " ").title()
-        sections.append(f"## {heading}\n\n{content}")
-        
-    finally:
-      browser.close()
-      
-    if not sections:
-      raise RuntimeError("No website content could be extracted")
-  
-  return "\n\n".join(sections)

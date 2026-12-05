@@ -1,13 +1,7 @@
-from pathlib import Path
-
 import torch
 
 from sentence_transformers import SentenceTransformer
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
-from paths import LEGACY_OUTPUTS
-
-SOURCE_FILE = LEGACY_OUTPUTS.research_sources
 
 # local embedding model
 EMBEDDING_MODEL = (
@@ -19,28 +13,6 @@ EMBEDDING_MODEL = (
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 150
 TOP_K = 3
-
-def load_research_pages(path: Path) -> dict[str, str]:
-  if not path.exists():
-    raise FileNotFoundError(f"Missing research file: {path}")
-  
-  # just gets the full raw text
-  raw = path.read_text(encoding="utf-8")
-  raw = raw.replace("\n\n---\n\n", "\n\n--\n\n")
-  
-  pages = {}
-  
-  for block in raw.split("\n\n--\n\n"):
-    url, separator, content = block.strip().partition("\n\n")
-    
-    if separator and url.startswith(("http://", "https://")):
-      if content.strip():
-        pages[url] = content.strip()
-        
-  if not pages:
-    raise RuntimeError("No research pages found")
-  
-  return pages
 
 def create_chunks(pages: dict[str, str]) -> list[dict]:
   ## defines the text splitter for RAG
@@ -84,42 +56,3 @@ def semantic_search(query: str, model: SentenceTransformer, chunks: list[dict], 
     })
     
   return results
-
-def main() -> None:
-  pages = load_research_pages(SOURCE_FILE)
-  chunks = create_chunks(pages)
-  
-  print(f"Loaded {len(pages)} pages")
-  print(f"Created {len(chunks)} chunks")
-  
-  print("Loading local embedding model...")
-  
-  model = SentenceTransformer(
-    EMBEDDING_MODEL,
-    device="cpu",
-  )
-  
-  embeddings = create_embeddings(model, chunks)
-  
-  print(f"Embedding dimensions: {embeddings.shape}")
-  print("Semantic search ready!")
-  
-  queries = [
-      "What services does the company provide?",
-      "What is the company culture like?",
-      "Which industries does the company serve?",
-  ]
-  
-  for query in queries:
-    print(f"\nQUERY: {query}")
-    
-    results = semantic_search(query, model, chunks, embeddings)
-    
-    for result in results:
-      print(f"\nScore: {result['score']:.3f}")
-      print(f"Source: {result['url']}")
-      print(result["text"][:300])
-      print("---")
-      
-if __name__ == "__main__":
-  main()

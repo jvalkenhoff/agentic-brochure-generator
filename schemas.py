@@ -36,8 +36,3 @@ class SocialPost(BaseModel):
     title: str
     content: str
     hashtags: list[str]
-
-
-class BrochureAnalysis(BaseModel):
-    review: BrochureReview
-    social_post: SocialPost
