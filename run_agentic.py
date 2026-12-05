@@ -1,6 +1,5 @@
 from openai import OpenAI
 from research_langchain import research_company_langchain
-from sentence_transformers import SentenceTransformer
 
 from main import (
   WEBSITE,
@@ -13,72 +12,9 @@ from agents.writer import (
   create_brochure,
 )
 
-from rag_search import (
-  EMBEDDING_MODEL,
-  create_chunks,
-  create_embeddings,
-  semantic_search, 
-)
+from retrieval import retrieve_brochure_context
 
 from paths import LEGACY_OUTPUTS
-
-## just ask chatgpt to generate rag queries
-RAG_QUERIES = [
-  "What is the company's background and expertise?",
-  "What services, products and solutions does the company offer?",
-  "Which industries and customers does the company serve?",
-  "What projects or customer success stories are available?",
-  "What is the company culture like and what careers are available?",
-  "What contact information is provided?",
-]
-
-TOP_K_PER_QUERY = 2
-
-def retrieve_brochure_context(pages: dict[str, str]) -> str:
-  # 1 chunk the collected website pages
-  chunks = create_chunks(pages)
-  
-  if not chunks:
-    raise RuntimeError("No research chunks available")
-  
-  print(f"Created {len(chunks)} research chunks")
-  
-  # 2 load local embedding model and generate embeddings
-  model = SentenceTransformer(
-    EMBEDDING_MODEL,
-    device='cpu'
-  )
-  
-  embeddings = create_embeddings(model, chunks)
-  
-  # 3 retrieve the relevant chunks
-  selected: list[str] = []
-  seen: set[tuple[str, str]] = set()
-  
-  for query in RAG_QUERIES:
-    print(f"Searching: {query}")
-    
-    results = semantic_search(query=query, model=model, chunks=chunks, embeddings=embeddings, top_k=TOP_K_PER_QUERY)
-    
-    for result in results:
-      key = (result["url"], result["text"])
-      
-      # this avoids using the same chunk
-      if key in seen:
-        continue
-      
-      seen.add(key)
-      selected.append(
-        f"Source: {result['url']}\n\n"
-        f"{result['text']}"
-      )
-  
-  if not selected:
-    raise RuntimeError("RAG returned no relevant context")
-  
-  print(f"Selected {len(selected)} unique chunks")
-  
-  return "\n\n---\n\n".join(selected)
 
 def main() -> None:
   LEGACY_OUTPUTS.ensure()

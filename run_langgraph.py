@@ -14,12 +14,10 @@ from langgraph.types import Command, interrupt
 from openai import OpenAI
 
 from schemas import BrochureReview
-from main import (
-  MAX_REVISIONS,
-  create_linkedin_post,
-  get_api_key,
-  review_brochure,
-)
+from config import MAX_REVISIONS, get_api_key, get_website
+
+from agents.reviewer import review_brochure
+from agents.social import create_linkedin_post
 
 from agents.writer import (
   build_brochure_input,
@@ -40,10 +38,8 @@ from observability import (
   write_summary,
 )
 
-from config import get_website
-
 from research_langchain import research_company_langchain
-from run_agentic import retrieve_brochure_context
+from retrieval import retrieve_brochure_context
 
 class BrochureState(TypedDict, total=False):
   name: str

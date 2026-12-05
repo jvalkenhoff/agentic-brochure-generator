@@ -5,12 +5,7 @@ from urllib.parse import urlparse
 from openai import OpenAI
 from playwright.sync_api import sync_playwright, Page
 
-from main import (
-  MODEL,
-  WEBSITE,
-  get_api_key,
-)
-
+from config import MODEL, WEBSITE, get_api_key
 from scraper import (
   fetch_page_content,
   load_page,

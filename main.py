@@ -1,5 +1,3 @@
-from time import perf_counter
-
 from openai import OpenAI, OpenAIError
 from playwright.sync_api import Error as PlaywrightError
 
@@ -17,19 +15,16 @@ from schemas import (
   BrochureAnalysis,
 )
 
-from prompts import (
-  SP_LINK_SELECT,
-  SP_BROCHURE,
-  SP_REVIEW,
-  SP_REVISE,
-  SP_SOCIAL,
-)
+from prompts import SP_LINK_SELECT
 
 from agents.writer import (
   build_brochure_input,
   create_brochure,
   revise_brochure,
 )
+
+from agents.reviewer import review_brochure
+from agents.social import create_linkedin_post
 
 from config import (
   MAX_REVISIONS,
@@ -38,8 +33,6 @@ from config import (
   get_api_key,
   get_website,
 )
-
-from observability import record_openai_response
 
 from paths import LEGACY_OUTPUTS
 OUTPUT_PATH = LEGACY_OUTPUTS.brochure
@@ -90,48 +83,6 @@ def extract_relevant_links(client: OpenAI, name: str, website_url: str, availabl
     links=selected_links,
   )
 
-
-def review_brochure(client: OpenAI, source: str, brochure: str) -> BrochureReview:
-  started = perf_counter()
-  
-  response = client.responses.parse(
-    model=MODEL,
-    instructions=SP_REVIEW,
-    input=f"""
-    Original website content:
-    {source}
-    
-    Brochure to review:
-    {brochure}
-    """,
-    text_format=BrochureReview,
-    store=False,
-  )
-  
-  record_openai_response(response, perf_counter() - started)
-  
-  if response.output_parsed is None:
-    raise RuntimeError("No brochure review returned")
-  
-  return response.output_parsed
-
-def create_linkedin_post(client: OpenAI, brochure: str) -> SocialPost:
-  started = perf_counter()
-  
-  response = client.responses.parse(
-    model=MODEL,
-    instructions=SP_SOCIAL,
-    input=brochure,
-    text_format=SocialPost,
-    store=False,
-  )
-  
-  record_openai_response(response, perf_counter() - started)
-  
-  if response.output_parsed is None:
-    raise RuntimeError("No LinkedIn post returned")
-  
-  return response.output_parsed
 
 # This is where the workflow kicks off. in short:
 # 1. writes the brochure

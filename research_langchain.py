@@ -9,11 +9,7 @@ from langchain_openai import ChatOpenAI
 from playwright.sync_api import sync_playwright
 from sentence_transformers import SentenceTransformer
 
-from main import(
-  MODEL,
-  WEBSITE,
-  get_api_key,
-)
+from config import MODEL, WEBSITE, get_api_key
 
 from scraper import (
   crawl_homepage,
