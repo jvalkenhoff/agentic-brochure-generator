@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, TypedDict
 from pydantic import BaseModel, Field
 
 class Link(BaseModel):
@@ -36,3 +36,19 @@ class SocialPost(BaseModel):
     title: str
     content: str
     hashtags: list[str]
+    
+class BrochureState(TypedDict, total=False):
+  name: str
+  website_url: str
+
+  notes: str
+  pages: dict[str, str]
+  rag_context: str
+
+  brochure: str
+  review: dict
+  revision_count: int
+  social_post: dict
+
+  human_decision: str
+  human_feedback: str
