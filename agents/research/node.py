@@ -1,6 +1,6 @@
 from langchain.agents import create_agent
 
-from agents.common import get_model, load_prompt, run_agent
+from agents.common import load_model, load_prompt, run_agent
 from schemas import BrochureState
 from tools import ResearchSession, build_research_tools
 
@@ -10,7 +10,7 @@ def research_company(name: str, website_url: str) -> tuple[str, dict[str, str]]:
   session = ResearchSession(website_url)
 
   agent = create_agent(
-    model=get_model(),
+    model=load_model(),
     tools=build_research_tools(session),
     system_prompt=load_prompt("research"),
   )

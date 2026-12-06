@@ -1,11 +1,11 @@
 from langchain.agents import create_agent
 
-from agents.common import get_model, load_prompt, run_agent
+from agents.common import load_model, load_prompt, run_agent
 from schemas import SocialPost, BrochureState
 
 def create_linkedin_post(brochure: str) -> SocialPost:
   writer = create_agent(
-    model=get_model(),
+    model=load_model(),
     tools=[],
     system_prompt=load_prompt("social"),
     response_format=SocialPost,

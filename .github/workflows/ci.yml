@@ -23,10 +23,4 @@ jobs:
 
       - name: Check Python syntax
         run: |
-          python -m compileall -q \
-            main.py \
-            rag_search.py \
-            research_agent.py \
-            research_langchain.py \
-            run_agentic.py \
-            run_langgraph.py
+          python -m compileall -q .

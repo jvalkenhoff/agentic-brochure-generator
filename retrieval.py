@@ -70,3 +70,7 @@ def retrieve_brochure_context(pages: dict[str, str]) -> str:
     print(f"Selected {len(selected)} unique chunks")
 
     return "\n\n---\n\n".join(selected)
+
+def retrieve_node(state: BrochureState) -> dict:
+    print("[retrieve] Building RAG context...")
+    return {"rag_context": retrieve_brochure_context(state["pages"])}

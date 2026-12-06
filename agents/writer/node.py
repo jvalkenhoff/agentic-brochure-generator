@@ -1,6 +1,6 @@
 from langchain.agents import create_agent
 
-from agents.common import get_model, load_prompt, run_agent
+from agents.common import load_model, load_prompt, run_agent
 from config import MAX_REVISIONS
 from schemas import BrochureReview, BrochureState
 
@@ -34,7 +34,7 @@ def _brochure_text(result: dict) -> str:
 
 def create_brochure(text: str) -> str:
   writer = create_agent(
-    model=get_model(),
+    model=load_model(),
     tools=[],
     system_prompt=load_prompt("writer"),
   )
@@ -48,7 +48,7 @@ def create_brochure(text: str) -> str:
 
 def revise_brochure(source: str, brochure: str, review: BrochureReview) -> str:
   reviser = create_agent(
-    model=get_model(),
+    model=load_model(),
     tools=[],
     system_prompt=load_prompt("writer") + "\n\n" + load_prompt("writer", "revise.md"),
   )

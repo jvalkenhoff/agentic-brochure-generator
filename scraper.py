@@ -80,3 +80,17 @@ def fetch_page_content(page: Page, url: str) -> str:
     return ""
 
   return f"{page.url}\n\n{text}"
+
+def fetch_single_page(url: str) -> tuple[str, str]:
+  """Open one page in its own browser. Returns (content, final_url)."""
+  with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+
+    try:
+      page = browser.new_page(locale="en-US")
+      content = fetch_page_content(page, url)
+      final_url = page.url
+    finally:
+      browser.close()
+
+  return content, final_url

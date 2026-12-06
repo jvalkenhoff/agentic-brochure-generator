@@ -1,6 +1,6 @@
 from langchain.agents import create_agent
 
-from agents.common import get_model, load_prompt, run_agent
+from agents.common import load_model, load_prompt, run_agent
 from schemas import BrochureReview, BrochureState
 
 def build_review_input(source: str, brochure: str) -> str:
@@ -14,7 +14,7 @@ Brochure to review:
 
 def review_brochure(source: str, brochure: str) -> BrochureReview:
   reviewer = create_agent(
-    model=get_model(),
+    model=load_model(),
     tools=[],
     system_prompt=load_prompt("reviewer"),
     response_format=BrochureReview,
